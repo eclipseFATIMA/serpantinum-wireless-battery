@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "id": "eclipsefatima.wireless-battery",
+  "name": "@name",
+  "version": "1.0.0",
+  "description": "@description",
+  "authors": ["eclipsefatima"],
+  "license": "MIT",
+  "tags": ["wireless", "bluetooth", "radio", "2.4ghz", "dongle", "battery", "bar", "peripherals", "headphones", "mouse", "keyboard"],
+  "serpantinum": ">=2.8.0",
+  "api": 1,
+  "icon": "󰐻",
+  "i18n": "i18n",
+  "permissions": ["exec", "network"],
+  "main": "Main.qml",
+  "contributes": {
+    "barModules": [
+      {
+        "id": "bt-battery",
+        "name": "@bar_name",
+        "icon": "󰐻",
+        "defaultVariant": "compact",
+        "variants": {
+          "compact": { "name": "@v_compact", "icon": "󰐻", "face": "BarBtBattery.qml" },
+          "detailed": { "name": "@v_detailed", "icon": "󰋋", "face": "BarBtBattery.qml" }
+        }
+      }
+    ],
+    "popups": [
+      {
+        "id": "bt-battery",
+        "file": "BtBatteryPopup.qml",
+        "width": 320,
+        "height": 290,
+        "anchor": "bar"
+      }
+    ],
+    "widgets": [
+      {
+        "id": "bt-battery-widget",
+        "name": "@widget_name",
+        "icon": "󰐻",
+        "category": "system",
+        "file": "BtBatteryWidget.qml",
+        "defaultWidth": 250,
+        "defaultHeight": 145,
+        "settings": [
+          { "key": "showTitle", "type": "switch", "label": "@ws_show_title", "default": true },
+          { "key": "maxDevices", "type": "number", "label": "@ws_max_devices", "default": 4, "min": 1, "max": 6, "step": 1 }
+        ]
+      }
+    ],
+    "settings": [
+      {
+        "key": "refreshInterval",
+        "type": "number",
+        "label": "@s_refresh_interval",
+        "description": "@s_refresh_interval_desc",
+        "default": 15,
+        "min": 5,
+        "max": 120,
+        "step": 5,
+        "suffix": " s"
+      },
+      {
+        "key": "lowThreshold",
+        "type": "number",
+        "label": "@s_low_threshold",
+        "description": "@s_low_threshold_desc",
+        "default": 20,
+        "min": 5,
+        "max": 50,
+        "step": 5,
+        "suffix": "%"
+      },
+      {
+        "key": "notifyLow",
+        "type": "switch",
+        "label": "@s_notify_low",
+        "description": "@s_notify_low_desc",
+        "default": true
+      },
+      {
+        "key": "showDeviceName",
+        "type": "switch",
+        "label": "@s_show_name",
+        "description": "@s_show_name_desc",
+        "default": false
+      },
+      {
+        "key": "showAllInBar",
+        "type": "switch",
+        "label": "@s_show_all",
+        "description": "@s_show_all_desc",
+        "default": false
+      },
+      {
+        "key": "hideWhenEmpty",
+        "type": "switch",
+        "label": "@s_hide_empty",
+        "description": "@s_hide_empty_desc",
+        "default": false
+      },
+      {
+        "key": "includeWithoutBattery",
+        "type": "switch",
+        "label": "@s_include_no_bat",
+        "description": "@s_include_no_bat_desc",
+        "default": true
+      }
+    ]
+  }
+}
