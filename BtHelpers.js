@@ -31,7 +31,7 @@ function deviceIcon(iconHint, name) {
     if (hint.indexOf("speaker") !== -1 || hint.indexOf("audio-card") !== -1 || nm.indexOf("speaker") !== -1 || nm.indexOf("soundbar") !== -1) {
         return "󰓃";
     }
-    if (hint.indexOf("mouse") !== -1 || hint.indexOf("touchpad") !== -1 || nm.indexOf("mouse") !== -1 || nm.indexOf("mx master") !== -1 || nm.indexOf("mx anywhere") !== -1 || nm.indexOf("superlight") !== -1 || nm.indexOf("g pro") !== -1 || nm.indexOf("deathadder") !== -1 || nm.indexOf("viper") !== -1 || nm.indexOf("basilisk") !== -1 || nm.indexOf("aerox") !== -1 || nm.indexOf("trackpad") !== -1) {
+    if (hint.indexOf("mouse") !== -1 || hint.indexOf("touchpad") !== -1 || nm.indexOf("mouse") !== -1 || nm.indexOf("rapoo") !== -1 || nm.indexOf("mx master") !== -1 || nm.indexOf("mx anywhere") !== -1 || nm.indexOf("superlight") !== -1 || nm.indexOf("g pro") !== -1 || nm.indexOf("deathadder") !== -1 || nm.indexOf("viper") !== -1 || nm.indexOf("basilisk") !== -1 || nm.indexOf("aerox") !== -1 || nm.indexOf("trackpad") !== -1) {
         return "󰍽";
     }
     if (hint.indexOf("keyboard") !== -1 || nm.indexOf("keyboard") !== -1 || nm.indexOf("keychron") !== -1 || nm.indexOf("kbd") !== -1 || nm.indexOf("mx keys") !== -1 || nm.indexOf("nuphy") !== -1 || nm.indexOf("wooting") !== -1) {
@@ -105,6 +105,8 @@ function mergeDevices(btDevices, upowerDevices) {
             battery: b.battery,
             charging: b.charging,
             transport: b.transport || "bluetooth",
+            vid: b.vid || "",
+            needsPermission: !!b.needsPermission,
             source: b.source
         };
         order.push(key);

@@ -17,6 +17,16 @@ PluginMain {
     property string _devicesSig: ""
     property bool _startupSettled: false
     property var _notifiedLow: ({})
+    property var _hidDevices: []
+    property var _hidBatteryCache: ({})
+    property bool _hidProbing: false
+    readonly property bool probing: root._hidProbing
+    readonly property bool hasPendingPermission: {
+        for (var i = 0; i < root._hidDevices.length; i++) {
+            if (root._hidDevices[i] && root._hidDevices[i].needsPermission) return true;
+        }
+        return false;
+    }
 
     readonly property var btAdapter: Bluetooth ? Bluetooth.defaultAdapter : null
 
@@ -58,6 +68,72 @@ PluginMain {
         }
     }
 
+    // Gentle 60s probe (6s while waiting for udev access) ONLY for vendor 2.4 GHz HID receivers not exposed by UPower
+    Timer {
+        id: hidTimer
+        interval: root.hasPendingPermission ? 6000 : 60000
+        repeat: true
+        onTriggered: root.probeHidDevices()
+    }
+
+    function probeHidDevices() {
+        if (root._hidProbing) return;
+        if (!plugin || !plugin.permissions || !plugin.permissions.has("exec") || !plugin.path) return;
+        root._hidProbing = true;
+        var scriptPath = plugin.path + "/hid_battery.py";
+        plugin.exec(["python3", scriptPath], function (code, stdout, stderr) {
+            root._hidProbing = false;
+            if (code !== 0 || !stdout || stdout.trim() === "") {
+                if (root._hidDevices.length > 0) {
+                    root._hidDevices = [];
+                    root.scheduleRebuild();
+                }
+                return;
+            }
+            var parsed = [];
+            try {
+                parsed = JSON.parse(stdout);
+            } catch (e) {
+                return;
+            }
+            if (!Array.isArray(parsed)) return;
+
+            var cache = Object.assign({}, root._hidBatteryCache);
+            var out = [];
+            for (var i = 0; i < parsed.length; i++) {
+                var d = parsed[i];
+                if (!d || !d.id) continue;
+                var pct = (typeof d.battery === "number" && d.battery >= 0) ? Math.max(0, Math.min(100, Math.round(d.battery))) : -1;
+                var chg = !!d.charging;
+                if (pct >= 0) {
+                    cache[d.id] = { battery: pct, charging: chg };
+                } else if (!d.needsPermission && cache[d.id]) {
+                    // Preserve last reading while a 2.4 GHz mouse is asleep between broadcasts
+                    pct = cache[d.id].battery;
+                    chg = cache[d.id].charging;
+                }
+                var nm = String(d.name || "Wireless device");
+                var hint = String(d.iconHint || "wireless");
+                out.push({
+                    id: String(d.id),
+                    mac: "",
+                    name: nm,
+                    iconHint: hint,
+                    icon: Bt.deviceIcon(hint, nm),
+                    battery: pct,
+                    charging: chg,
+                    transport: String(d.transport || "radio"),
+                    vid: String(d.vid || ""),
+                    needsPermission: !!d.needsPermission,
+                    source: String(d.source || "hidraw")
+                });
+            }
+            root._hidBatteryCache = cache;
+            root._hidDevices = out;
+            root.scheduleRebuild();
+        });
+    }
+
     function scheduleRebuild() {
         if (!rebuildTimer.running) rebuildTimer.start();
     }
@@ -65,6 +141,7 @@ PluginMain {
     function refresh() {
         rebuildTimer.stop();
         root.rebuild();
+        root.probeHidDevices();
     }
 
     // Reactive listeners for Bluetooth adapter & devices (zero polling, zero subprocesses)
@@ -98,7 +175,14 @@ PluginMain {
     // Reactive listeners for UPower peripheral devices (2.4 GHz radio dongles, HID++, USB, BT)
     Connections {
         target: UPower ? UPower.displayDevice : null
+        ignoreUnknownSignals: true
         function onReadyChanged() { root.scheduleRebuild(); }
+    }
+
+    Connections {
+        target: (UPower && UPower.devices) ? UPower.devices : null
+        ignoreUnknownSignals: true
+        function onValuesChanged() { root.scheduleRebuild(); }
     }
 
     Repeater {
@@ -107,15 +191,28 @@ PluginMain {
             required property var modelData
             Connections {
                 target: modelData
+                ignoreUnknownSignals: true
                 function onReadyChanged() { root.scheduleRebuild(); }
                 function onIsPresentChanged() { root.scheduleRebuild(); }
                 function onPercentageChanged() { root.scheduleRebuild(); }
                 function onStateChanged() { root.scheduleRebuild(); }
                 function onModelChanged() { root.scheduleRebuild(); }
+                function onTypeChanged() { root.scheduleRebuild(); }
+                function onNativePathChanged() { root.scheduleRebuild(); }
+                function onPowerSupplyChanged() { root.scheduleRebuild(); }
             }
             Component.onCompleted: root.scheduleRebuild()
             Component.onDestruction: root.scheduleRebuild()
         }
+    }
+
+    function copyText(text) {
+        if (!text) return false;
+        if (plugin && plugin.permissions && plugin.permissions.has("exec")) {
+            plugin.exec(["wl-copy", "--", String(text)], null);
+            return true;
+        }
+        return false;
     }
 
     function selectDevice(devId) {
@@ -210,13 +307,18 @@ PluginMain {
 
         for (var j = 0; j < upList.length; j++) {
             var ud = upList[j];
-            if (!ud || !ud.ready || !ud.isPresent) continue;
+            if (!ud || !ud.ready) continue;
             if (ud.isLaptopBattery || ud.powerSupply) continue;
             if (UPower.displayDevice && ud === UPower.displayDevice) continue;
-            if (ud.type === UPowerDeviceType.LinePower) continue;
+            if (ud.type === UPowerDeviceType.LinePower || ud.type === UPowerDeviceType.Ups || ud.type === UPowerDeviceType.Monitor || ud.type === UPowerDeviceType.Computer) continue;
+            // Per the UPower D-Bus spec, IsPresent is ONLY valid for UPowerDeviceType.Battery;
+            // peripheral devices (Mouse, Keyboard, Headset, GamingInput, etc.) report isPresent=false!
+            if (ud.type === UPowerDeviceType.Battery && !ud.isPresent) continue;
 
             var uPct = Bt.normalizePercent(ud.percentage);
             if (uPct < 0) continue;
+            // Ignore empty/disconnected radio receivers that report 0% with Unknown state
+            if (uPct === 0 && ud.state === UPowerDeviceState.Unknown) continue;
 
             var typeName = UPowerDeviceType.toString(ud.type) || "";
             var nativePath = ud.nativePath ? String(ud.nativePath) : "";
@@ -248,7 +350,8 @@ PluginMain {
             root.errorText = "";
         }
 
-        var merged = Bt.mergeDevices(btDevs, upDevs);
+        var extraDevs = upDevs.concat(root._hidDevices);
+        var merged = Bt.mergeDevices(btDevs, extraDevs);
         var sig = JSON.stringify(merged);
         if (sig !== root._devicesSig) {
             root._devicesSig = sig;
@@ -265,12 +368,15 @@ PluginMain {
             plugin.log.info("Wireless devices battery plugin loaded");
         }
         startupTimer.start();
+        hidTimer.start();
         rebuild();
+        probeHidDevices();
     }
 
     onUnloading: {
         rebuildTimer.stop();
         startupTimer.stop();
+        hidTimer.stop();
         if (plugin) plugin.log.info("Wireless devices battery plugin unloaded");
     }
 }

@@ -11,6 +11,7 @@
   "api": 1,
   "icon": "󰐻",
   "i18n": "i18n",
+  "permissions": ["exec"],
   "main": "Main.qml",
   "contributes": {
     "barModules": [

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.sdk
+import qs.reusables
 import "BtHelpers.js" as Bt
 
 Widget {
@@ -42,9 +43,24 @@ Widget {
         return src.slice(0, lim);
     }
 
-    PluginCard {
+    Rectangle {
+        id: bgContainer
+        readonly property Item glassBackdropItem: widgetBlur
         anchors.fill: parent
+        radius: root.themeObj ? root.themeObj.borderRadius : 12
+        color: {
+            if (!root.themeObj) return "#1e1e2e";
+            var alpha = root.themeObj.elementOpacity !== undefined ? root.themeObj.elementOpacity : 1.0;
+            return Qt.rgba(root.themeObj.surface0.r, root.themeObj.surface0.g, root.themeObj.surface0.b, alpha);
+        }
         clip: true
+
+        WallpaperBlur {
+            id: widgetBlur
+            z: -1
+            anchors.fill: parent
+            radius: parent.radius
+        }
 
         ColumnLayout {
             anchors.fill: parent
