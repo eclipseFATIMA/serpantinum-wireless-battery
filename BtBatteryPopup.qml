@@ -9,13 +9,11 @@ Popup {
     readonly property var themeObj: plugin ? plugin.theme : null
     readonly property int lowThresh: plugin ? Number(plugin.setting("lowThreshold", 20)) : 20
     readonly property bool includeNoBat: plugin ? !!plugin.setting("includeWithoutBattery", true) : true
-    readonly property bool btOn: mainObj ? mainObj.bluetoothOn : true
     readonly property bool isLoading: mainObj ? mainObj.loading : false
     readonly property string errMsg: mainObj ? mainObj.errorText : ""
     readonly property string pinnedId: mainObj ? mainObj.pinnedId : ""
     readonly property real pad: plugin ? Math.round(plugin.s(14)) : 14
     readonly property real headerH: plugin ? Math.round(plugin.s(36)) : 36
-    readonly property real footerH: plugin ? Math.round(plugin.s(18)) : 18
     readonly property real rowH: plugin ? Math.round(plugin.s(64)) : 64
     readonly property real rowGap: plugin ? Math.round(plugin.s(8)) : 8
 
@@ -30,25 +28,6 @@ Popup {
         if (tr === "radio") return plugin.t("tr_radio", "2.4 GHz");
         if (tr === "hid") return plugin.t("tr_hid", "USB / HID");
         return plugin.t("tr_bt", "Bluetooth");
-    }
-
-    Timer {
-        id: postOpenRefresh
-        interval: 340
-        repeat: false
-        onTriggered: {
-            if (root.shown && root.mainObj) {
-                root.mainObj.refresh(false);
-            }
-        }
-    }
-
-    onShownChanged: {
-        if (root.shown) {
-            postOpenRefresh.restart();
-        } else {
-            postOpenRefresh.stop();
-        }
     }
 
     Rectangle {
@@ -88,8 +67,8 @@ Popup {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "󰑐"
-                enabled: !root.isLoading && root.mainObj !== null
-                onClicked: if (root.mainObj) root.mainObj.refresh(true)
+                enabled: root.mainObj !== null
+                onClicked: if (root.mainObj) root.mainObj.refresh()
             }
 
             Item {
@@ -105,7 +84,7 @@ Popup {
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    text: plugin ? plugin.t("popup_title", "Wireless Devices Battery") : "Wireless Devices Battery"
+                    text: plugin ? plugin.t("popup_title", "Batteries") : "Batteries"
                     font.pixelSize: plugin ? Math.round(plugin.s(13.5)) : 13.5
                     font.bold: true
                     elide: Text.ElideRight
@@ -144,34 +123,14 @@ Popup {
             color: root.themeObj ? Qt.rgba(root.themeObj.text.r, root.themeObj.text.g, root.themeObj.text.b, 0.12) : "#22ffffff"
         }
 
-        PluginText {
-            id: footer
+        // --- Body (full height below divider, no footer clutter) ---
+        Item {
+            anchors.top: sep.bottom
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.bottomMargin: Math.round(root.pad * 0.8)
-            anchors.leftMargin: root.pad
-            anchors.rightMargin: root.pad
-            height: root.footerH
-            verticalAlignment: Text.AlignVCenter
-            text: root.shownDevices.length > 1
-                ? (plugin ? plugin.t("popup_pin_hint", "Click a device to pin it on the bar") : "Click a device to pin it on the bar")
-                : (root.mainObj && root.mainObj.lastUpdated !== ""
-                    ? (plugin ? plugin.t("popup_updated", "Updated {time}").replace("{time}", root.mainObj.lastUpdated) : root.mainObj.lastUpdated)
-                    : "")
-            font.pixelSize: plugin ? Math.round(plugin.s(10.5)) : 10.5
-            color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
-            elide: Text.ElideRight
-        }
-
-        // --- Body ---
-        Item {
-            anchors.top: sep.bottom
-            anchors.bottom: footer.top
-            anchors.left: parent.left
-            anchors.right: parent.right
             anchors.topMargin: plugin ? Math.round(plugin.s(10)) : 10
-            anchors.bottomMargin: plugin ? Math.round(plugin.s(6)) : 6
+            anchors.bottomMargin: root.pad
             anchors.leftMargin: root.pad
             anchors.rightMargin: root.pad
 
@@ -206,7 +165,9 @@ Popup {
                         return plugin.t("empty_no_devices", "Connect a Bluetooth, 2.4 GHz radio dongle, or wireless HID device to see its battery here.");
                     }
                     font.pixelSize: plugin ? Math.round(plugin.s(12)) : 12
-                    color: root.themeObj ? root.themeObj.subtext1 : "#bac2de"
+                    color: root.errMsg !== ""
+                        ? (root.themeObj ? root.themeObj.red : "#f38ba8")
+                        : (root.themeObj ? root.themeObj.subtext1 : "#bac2de")
                 }
             }
 

@@ -1,26 +1,24 @@
-# Wireless Devices Battery for Serpantinum
+# Wireless devices battery for Serpantinum
 
-A native top bar module, smooth anchored popup, and desktop widget for [Serpantinum](https://serpantinum.dev) that shows battery levels of **all connected wireless peripherals**:
-- **Bluetooth** headphones, earbuds, AirPods, speakers, mice, keyboards, gamepads, phones, watches (via BlueZ D-Bus);
-- **2.4 GHz Radio Dongles** — Logitech Unifying / Bolt / Lightspeed (`hidpp`), Razer, SteelSeries, Corsair, HyperX, Keychron, Wacom, wireless gaming mice & headsets (via UPower per-device queries);
-- **USB / HID Rechargeable Peripherals** — controllers (DualSense, DualShock, Xbox), drawing tablets, and wired-charging peripherals.
+A native top bar module, smooth anchored popup, and desktop widget for [Serpantinum](https://serpantinum.dev) that shows battery levels of connected wireless peripherals in real time — with **zero polling and zero subprocesses**:
+- **Bluetooth** headphones, earbuds, AirPods, speakers, mice, keyboards, gamepads, phones, watches (via reactive `Quickshell.Bluetooth`);
+- **2.4 GHz radio dongles & USB/HID peripherals** — Logitech Unifying / Bolt / Lightspeed (`hidpp`), Razer, SteelSeries, Corsair, HyperX, Keychron, Wacom, DualSense/Xbox controllers (via reactive `Quickshell.Services.UPower`).
 
 ## Features
 
-- **Top Bar Module (`Compact` & `Detailed`):**
-  - Device-type icon, optional short name, color-coded battery percentage, and `+N` badge for multiple connected peripherals.
+- **Top bar module (`Compact` & `Detailed`):**
+  - Device-type icon, optional short name, color-coded battery percentage, and `+N` badge when multiple devices are connected.
   - Supports horizontal and vertical bars, compact mode, and optional auto-hide when no wireless device is connected.
-  - **Left click:** opens the smooth anchored popup.
+  - **Left click:** opens the anchored popup.
   - **Scroll wheel:** cycles which device is displayed on the bar.
-  - **Middle click:** refreshes battery state immediately.
-- **Anchored Popup:**
-  - Lists every connected peripheral with connection badge (`Bluetooth` / `2.4 GHz` / `USB / HID`), charging status, progress bar, refresh button, and click-to-pin.
-- **Desktop Widget:**
-  - Native Serpantinum card showing live wireless device battery bars.
-- **Low-battery Notifications:**
+  - **Middle click:** forces a state sync.
+- **Anchored popup:**
+  - Lists every connected peripheral with connection badge (`Bluetooth` / `2.4 GHz` / `USB / HID`), charging status, progress bar, and click-to-pin.
+- **Desktop widget:**
+  - Native Serpantinum card showing live wireless device battery bars, automatically sized to fit cleanly without clipping.
+- **Low-battery notifications:**
   - Optional one-time alert with hysteresis when any device drops below the configured threshold.
 
 ## Permissions
 
-- `exec`: queries local BlueZ D-Bus (`busctl`) and UPower (`upower -e` / `upower -i <peripheral>`) — never contacts the internet.
-- `network`: reads `plugin.network.bluetoothEnabled` so BlueZ polling is skipped when Bluetooth is off while 2.4 GHz / USB peripherals continue updating.
+No special permissions are required — the plugin reads device battery changes reactively via `Quickshell.Bluetooth` and `Quickshell.Services.UPower` without running external commands or accessing the network.

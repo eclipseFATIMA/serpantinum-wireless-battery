@@ -11,7 +11,6 @@
   "api": 1,
   "icon": "󰐻",
   "i18n": "i18n",
-  "permissions": ["exec", "network"],
   "main": "Main.qml",
   "contributes": {
     "barModules": [
@@ -31,7 +30,7 @@
         "id": "bt-battery",
         "file": "BtBatteryPopup.qml",
         "width": 320,
-        "height": 290,
+        "height": 400,
         "anchor": "bar"
       }
     ],
@@ -42,8 +41,8 @@
         "icon": "󰐻",
         "category": "system",
         "file": "BtBatteryWidget.qml",
-        "defaultWidth": 250,
-        "defaultHeight": 145,
+        "defaultWidth": 260,
+        "defaultHeight": 195,
         "settings": [
           { "key": "showTitle", "type": "switch", "label": "@ws_show_title", "default": true },
           { "key": "maxDevices", "type": "number", "label": "@ws_max_devices", "default": 4, "min": 1, "max": 6, "step": 1 }
@@ -51,17 +50,6 @@
       }
     ],
     "settings": [
-      {
-        "key": "refreshInterval",
-        "type": "number",
-        "label": "@s_refresh_interval",
-        "description": "@s_refresh_interval_desc",
-        "default": 15,
-        "min": 5,
-        "max": 120,
-        "step": 5,
-        "suffix": " s"
-      },
       {
         "key": "lowThreshold",
         "type": "number",

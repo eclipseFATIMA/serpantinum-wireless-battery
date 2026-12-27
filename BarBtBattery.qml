@@ -71,7 +71,7 @@ BarFace {
     }
 
     onClicked: root.togglePopup("bt-battery")
-    onMiddleClicked: if (!root.isPreview && root.mainObj) root.mainObj.refresh(true)
+    onMiddleClicked: if (!root.isPreview && root.mainObj) root.mainObj.refresh()
     onScrolled: function (delta) {
         if (!root.isPreview && root.mainObj) root.mainObj.cycleDevice(delta > 0 ? -1 : 1);
     }
@@ -96,21 +96,25 @@ BarFace {
             visible: !root.isCompact && !root.isVertical
             text: root.errMsg !== "" ? "!" : (root.isLoading ? "…" : "—")
             font.pixelSize: root.s(12)
-            color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
+            color: root.errMsg !== ""
+                ? (root.themeObj ? root.themeObj.red : "#f38ba8")
+                : (root.themeObj ? root.themeObj.subtext0 : "#a6adc8")
         }
     }
 
     // --- State: Connected Wireless Device(s) ---
     Grid {
+        id: devicesGrid
         visible: root.barDevices.length > 0
-        columns: root.isVertical ? 1 : (root.barDevices.length + (root.extraCount > 0 ? 1 : 0))
-        spacing: root.s(root.isVertical ? 4 : 10)
-        horizontalItemAlignment: Grid.AlignHCenter
-        verticalItemAlignment: Grid.AlignVCenter
-
         readonly property int extraCount: (!root.showAll && root.batDevices.length > 1)
             ? (root.batDevices.length - 1)
             : (root.showAll && root.batDevices.length > 3 ? (root.batDevices.length - 3) : 0)
+        readonly property bool showExtra: devicesGrid.extraCount > 0 && !root.isCompact
+
+        columns: root.isVertical ? 1 : (root.barDevices.length + (devicesGrid.showExtra ? 1 : 0))
+        spacing: root.s(root.isVertical ? 4 : 8)
+        horizontalItemAlignment: Grid.AlignHCenter
+        verticalItemAlignment: Grid.AlignVCenter
 
         Repeater {
             model: root.barDevices
@@ -160,8 +164,8 @@ BarFace {
         }
 
         PluginText {
-            visible: parent.extraCount > 0 && !root.isCompact
-            text: "+" + parent.extraCount
+            visible: devicesGrid.showExtra
+            text: "+" + devicesGrid.extraCount
             font.pixelSize: root.s(10.5)
             font.bold: true
             color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"

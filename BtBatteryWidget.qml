@@ -9,8 +9,8 @@ Widget {
     property bool showTitle: true
     property int maxDevices: 4
 
-    minWidth: 180
-    minHeight: 100
+    minWidth: 200
+    minHeight: 120
     maxWidth: 640
     maxHeight: 500
     minAspect: 0.65
@@ -19,9 +19,18 @@ Widget {
     readonly property var mainObj: plugin ? plugin.main : null
     readonly property var themeObj: plugin ? plugin.theme : null
     readonly property int lowThresh: plugin ? Number(plugin.setting("lowThreshold", 20)) : 20
+    readonly property string errMsg: root.previewMode ? "" : (mainObj ? mainObj.errorText : "")
+
+    readonly property real pad: Math.max(12, Math.round(Math.min(root.width, root.height) * 0.075))
+    readonly property real headerHeight: root.showTitle ? Math.max(20, Math.round(Math.min(26, root.height * 0.14))) : 0
+    readonly property real rowGap: Math.max(6, Math.round(Math.min(10, root.height * 0.04)))
+    readonly property real minRowHeight: Math.max(28, Math.round(Math.min(34, root.height * 0.175)))
+    readonly property real availableListHeight: Math.max(0, root.height - root.pad * 2 - (root.showTitle ? (root.headerHeight + root.rowGap) : 0))
+    readonly property int fittingCount: Math.max(1, Math.floor((root.availableListHeight + root.rowGap) / (root.minRowHeight + root.rowGap)))
 
     readonly property var listDevices: {
-        var lim = Math.max(1, Math.min(6, Number(root.maxDevices) || 4));
+        var userMax = Math.max(1, Math.min(6, Number(root.maxDevices) || 4));
+        var lim = Math.min(userMax, root.fittingCount);
         if (root.previewMode) {
             return [
                 { id: "p1", name: "AirPods Pro", icon: "󰋎", battery: 82, charging: false, transport: "bluetooth" },
@@ -35,101 +44,139 @@ Widget {
 
     PluginCard {
         anchors.fill: parent
+        clip: true
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: Math.max(10, Math.min(root.width, root.height) * 0.085)
-            spacing: Math.max(6, root.height * 0.045)
+            anchors.margins: root.pad
+            spacing: root.rowGap
 
             RowLayout {
                 visible: root.showTitle
                 Layout.fillWidth: true
+                Layout.preferredHeight: root.headerHeight
                 spacing: 6
 
                 PluginIcon {
-                    text: "󰐻"
-                    font.pixelSize: Math.max(12, Math.min(18, root.height * 0.115))
-                    color: root.themeObj ? root.themeObj.blue : "#89b4fa"
+                    text: root.errMsg !== "" ? "󰀦" : "󰐻"
+                    font.pixelSize: Math.max(12, Math.min(18, Math.round(root.headerHeight * 0.72)))
+                    color: root.errMsg !== ""
+                        ? (root.themeObj ? root.themeObj.red : "#f38ba8")
+                        : (root.themeObj ? root.themeObj.blue : "#89b4fa")
                 }
 
                 PluginText {
                     Layout.fillWidth: true
-                    text: plugin ? plugin.t("popup_title", "Wireless Devices Battery") : "Wireless Devices Battery"
-                    font.pixelSize: Math.max(11, Math.min(16, root.height * 0.095))
+                    text: plugin ? plugin.t("popup_title", "Batteries") : "Batteries"
+                    font.pixelSize: Math.max(11, Math.min(15, Math.round(root.headerHeight * 0.62)))
                     font.bold: true
                     elide: Text.ElideRight
                 }
             }
 
+            // Empty or Error state
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: root.listDevices.length === 0
 
-                PluginText {
+                ColumnLayout {
                     anchors.centerIn: parent
                     width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    text: plugin ? plugin.t("status_none_connected", "No connected devices") : "No connected devices"
-                    font.pixelSize: Math.max(10, Math.min(14, root.height * 0.085))
-                    color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
+                    spacing: 4
+
+                    PluginIcon {
+                        visible: root.errMsg !== ""
+                        Layout.alignment: Qt.AlignHCenter
+                        text: "󰀦"
+                        font.pixelSize: Math.max(16, Math.min(24, Math.round(root.height * 0.14)))
+                        color: root.themeObj ? root.themeObj.red : "#f38ba8"
+                    }
+
+                    PluginText {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: root.errMsg !== ""
+                            ? root.errMsg
+                            : (plugin ? plugin.t("status_none_connected", "No connected devices") : "No connected devices")
+                        font.pixelSize: Math.max(10, Math.min(13, Math.round(root.height * 0.08)))
+                        color: root.errMsg !== ""
+                            ? (root.themeObj ? root.themeObj.red : "#f38ba8")
+                            : (root.themeObj ? root.themeObj.subtext0 : "#a6adc8")
+                    }
                 }
             }
 
-            ColumnLayout {
+            // Strictly clipped device rows capped to what cleanly fits
+            Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: root.listDevices.length > 0
-                spacing: Math.max(5, root.height * 0.04)
+                clip: true
 
-                Repeater {
-                    model: root.listDevices
+                Column {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    spacing: root.rowGap
 
-                    ColumnLayout {
-                        required property var modelData
-                        readonly property color levelCol: Bt.batteryColor(root.themeObj, modelData.battery, modelData.charging, root.lowThresh)
-                        Layout.fillWidth: true
-                        spacing: 3
+                    Repeater {
+                        model: root.listDevices
 
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 6
+                        Item {
+                            required property var modelData
+                            readonly property color levelCol: Bt.batteryColor(root.themeObj, modelData.battery, modelData.charging, root.lowThresh)
+                            width: parent.width
+                            height: root.minRowHeight
 
                             PluginIcon {
+                                id: wIcon
+                                anchors.left: parent.left
+                                anchors.top: parent.top
                                 text: modelData.icon || "󰐻"
-                                font.pixelSize: Math.max(11, Math.min(16, root.height * 0.10))
+                                font.pixelSize: Math.max(12, Math.min(16, Math.round(root.minRowHeight * 0.48)))
                                 color: levelCol
                             }
 
                             PluginText {
-                                Layout.fillWidth: true
+                                id: wPct
+                                anchors.right: parent.right
+                                anchors.verticalCenter: wIcon.verticalCenter
+                                text: modelData.battery >= 0 ? (modelData.battery + "%") : "—"
+                                font.pixelSize: Math.max(11, Math.min(14, Math.round(root.minRowHeight * 0.42)))
+                                font.bold: true
+                                color: levelCol
+                            }
+
+                            PluginText {
+                                anchors.left: wIcon.right
+                                anchors.leftMargin: 6
+                                anchors.right: wPct.left
+                                anchors.rightMargin: 6
+                                anchors.verticalCenter: wIcon.verticalCenter
                                 text: modelData.name
-                                font.pixelSize: Math.max(10, Math.min(14, root.height * 0.082))
+                                font.pixelSize: Math.max(11, Math.min(14, Math.round(root.minRowHeight * 0.42)))
                                 font.weight: Font.Medium
                                 elide: Text.ElideRight
                             }
 
-                            PluginText {
-                                text: modelData.battery >= 0 ? (modelData.battery + "%") : "—"
-                                font.pixelSize: Math.max(10, Math.min(14, root.height * 0.082))
-                                font.bold: true
-                                color: levelCol
-                            }
-                        }
-
-                        Rectangle {
-                            visible: modelData.battery >= 0
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Math.max(4, Math.min(7, root.height * 0.038))
-                            radius: height / 2
-                            color: root.themeObj ? Qt.rgba(root.themeObj.text.r, root.themeObj.text.g, root.themeObj.text.b, 0.14) : "#24ffffff"
-
                             Rectangle {
-                                width: Math.max(height, parent.width * Math.max(0, Math.min(1, modelData.battery / 100.0)))
-                                height: parent.height
+                                visible: modelData.battery >= 0
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 2
+                                height: Math.max(4, Math.min(6, Math.round(root.minRowHeight * 0.17)))
                                 radius: height / 2
-                                color: levelCol
+                                color: root.themeObj ? Qt.rgba(root.themeObj.text.r, root.themeObj.text.g, root.themeObj.text.b, 0.14) : "#24ffffff"
+
+                                Rectangle {
+                                    width: Math.max(height, parent.width * Math.max(0, Math.min(1, modelData.battery / 100.0)))
+                                    height: parent.height
+                                    radius: height / 2
+                                    color: levelCol
+                                }
                             }
                         }
                     }
