@@ -138,6 +138,7 @@ BarFace {
                 PluginText {
                     visible: parent.showDevLabel
                     text: Bt.shortName(modelData.name, root.showAll ? 10 : 16)
+                    textFormat: Text.PlainText
                     font.pixelSize: root.s(12)
                     font.weight: Font.Medium
                     color: root.themeObj ? root.themeObj.subtext1 : "#bac2de"

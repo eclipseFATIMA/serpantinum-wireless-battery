@@ -314,6 +314,7 @@ Popup {
                         anchors.top: parent.top
                         anchors.topMargin: plugin ? Math.round(plugin.s(8)) : 8
                         text: (isPinned ? "󰐃 " : "") + modelData.name
+                        textFormat: Text.PlainText
                         font.pixelSize: plugin ? Math.round(plugin.s(12.5)) : 12.5
                         font.bold: true
                         elide: Text.ElideRight
@@ -332,6 +333,7 @@ Popup {
                             return modelData.mac !== "" ? (tr + " · " + modelData.mac) : tr;
                         }
                         font.pixelSize: plugin ? Math.round(plugin.s(10.5)) : 10.5
+                        textFormat: Text.PlainText
                         color: modelData.needsPermission
                             ? (root.themeObj ? root.themeObj.peach : "#fab387")
                             : (root.themeObj ? root.themeObj.subtext0 : "#a6adc8")
@@ -407,51 +409,22 @@ Popup {
                             color: root.themeObj ? root.themeObj.subtext1 : "#bac2de"
                         }
 
-                        Rectangle {
+                        PluginButton {
                             id: copyBtn
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            width: copyRow.implicitWidth + (plugin ? Math.round(plugin.s(14)) : 14)
-                            height: plugin ? Math.round(plugin.s(24)) : 24
-                            radius: root.cornerRadius
-                            color: root.themeObj
-                                ? (copyArea.containsMouse ? root.themeObj.surface2 : root.themeObj.surface1)
-                                : "#45475a"
-
-                            Row {
-                                id: copyRow
-                                anchors.centerIn: parent
-                                spacing: plugin ? Math.round(plugin.s(4)) : 4
-
-                                PluginIcon {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: root.copiedCmd ? "󰄬" : "󰆏"
-                                    font.pixelSize: plugin ? Math.round(plugin.s(11)) : 11
-                                    color: root.copiedCmd
-                                        ? (root.themeObj ? root.themeObj.green : "#a6e3a1")
-                                        : (root.themeObj ? root.themeObj.text : "#cdd6f4")
-                                }
-
-                                PluginText {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: root.copiedCmd
-                                        ? (plugin ? plugin.t("btn_copied", "Copied") : "Copied")
-                                        : (plugin ? plugin.t("btn_copy", "Copy") : "Copy")
-                                    font.pixelSize: plugin ? Math.round(plugin.s(10.5)) : 10.5
-                                    font.weight: Font.Medium
-                                    color: root.copiedCmd
-                                        ? (root.themeObj ? root.themeObj.green : "#a6e3a1")
-                                        : (root.themeObj ? root.themeObj.text : "#cdd6f4")
-                                }
-                            }
-
-                            MouseArea {
-                                id: copyArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.copyUdevCommand()
-                            }
+                            implicitHeight: plugin ? Math.round(plugin.s(26)) : 26
+                            horizontalPadding: plugin ? Math.round(plugin.s(10)) : 10
+                            iconFontSize: plugin ? Math.round(plugin.s(12)) : 12
+                            textFontSize: plugin ? Math.round(plugin.s(11)) : 11
+                            icon: root.copiedCmd ? "󰄬" : "󰆏"
+                            text: root.copiedCmd
+                                ? (plugin ? plugin.t("btn_copied", "Copied") : "Copied")
+                                : (plugin ? plugin.t("btn_copy", "Copy") : "Copy")
+                            textColor: root.copiedCmd
+                                ? (root.themeObj ? root.themeObj.green : "#a6e3a1")
+                                : (root.themeObj ? root.themeObj.text : "#cdd6f4")
+                            onClicked: root.copyUdevCommand()
                         }
                     }
 

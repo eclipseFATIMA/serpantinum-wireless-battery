@@ -172,6 +172,7 @@ Widget {
                                 anchors.rightMargin: 6
                                 anchors.verticalCenter: wIcon.verticalCenter
                                 text: modelData.name
+                                textFormat: Text.PlainText
                                 font.pixelSize: Math.max(11, Math.min(14, Math.round(root.minRowHeight * 0.42)))
                                 font.weight: Font.Medium
                                 elide: Text.ElideRight
