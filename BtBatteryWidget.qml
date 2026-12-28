@@ -185,7 +185,7 @@ Widget {
                                 anchors.bottomMargin: 2
                                 height: Math.max(4, Math.min(6, Math.round(root.minRowHeight * 0.17)))
                                 radius: height / 2
-                                color: root.themeObj ? Qt.rgba(root.themeObj.text.r, root.themeObj.text.g, root.themeObj.text.b, 0.14) : "#24ffffff"
+                                color: root.themeObj ? root.themeObj.surface1 : "#45475a"
 
                                 Rectangle {
                                     width: Math.max(height, parent.width * Math.max(0, Math.min(1, modelData.battery / 100.0)))

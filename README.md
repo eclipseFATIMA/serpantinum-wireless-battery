@@ -23,9 +23,9 @@ A native top bar module, blurred anchored popup, and desktop widget for [Serpant
 
 Bluetooth and standard UPower devices are tracked reactively with zero polling. The `exec` permission is used to run the bundled Python helper (`hid_battery.py`) for vendor 2.4 GHz receivers that the Linux kernel does not expose in UPower (Rapoo `hidraw`, OpenRazer sysfs, optional `headsetcontrol`).
 
-Linux restricts `/dev/hidraw*` to root by default. To read live battery percentages from Rapoo 2.4 GHz receivers (`24ae:*`) without root, add a udev rule once:
+Linux restricts `/dev/hidraw*` to root by default. To read live battery percentages from a Rapoo 2.4 GHz receiver without root, add a udev rule scoped to your receiver's vendor and product ID (the popup also displays the exact command for your connected receiver; replace `1870` with your receiver's `idProduct` from `lsusb` if different):
 
 ```bash
-printf '%s\n' 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="24ae", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-wireless-hidraw.rules
+printf '%s\n' 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="24ae", ATTRS{idProduct}=="1870", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-wireless-hidraw.rules
 sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw
 ```

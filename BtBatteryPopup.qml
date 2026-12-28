@@ -15,13 +15,17 @@ Popup {
     readonly property string errMsg: mainObj ? mainObj.errorText : ""
 
     onShownChanged: {
-        if (shown && root.mainObj) root.mainObj.probeHidDevices();
+        if (root.mainObj) root.mainObj.setPopupOpen(shown);
+    }
+    Component.onDestruction: {
+        if (root.mainObj) root.mainObj.setPopupOpen(false);
     }
     readonly property string pinnedId: mainObj ? mainObj.pinnedId : ""
     readonly property real pad: plugin ? Math.round(plugin.s(14)) : 14
     readonly property real headerH: plugin ? Math.round(plugin.s(36)) : 36
     readonly property real rowH: plugin ? Math.round(plugin.s(64)) : 64
     readonly property real rowGap: plugin ? Math.round(plugin.s(8)) : 8
+    readonly property real cornerRadius: root.themeObj ? root.themeObj.borderRadius : 12
 
     readonly property var shownDevices: {
         var all = mainObj ? mainObj.devices : [];
@@ -29,27 +33,33 @@ Popup {
         return all.filter(function (d) { return d.battery >= 0; });
     }
 
-    readonly property var blockedVids: {
+    readonly property var blockedReceivers: {
         var seen = {};
-        var vids = [];
+        var list = [];
         for (var i = 0; i < root.shownDevices.length; i++) {
             var d = root.shownDevices[i];
             if (d && d.needsPermission) {
-                var v = (d.vid && /^[0-9a-fA-F]{4}$/.test(d.vid)) ? d.vid.toLowerCase() : "24ae";
-                if (!seen[v]) {
-                    seen[v] = true;
-                    vids.push(v);
+                var v = (d.vid && /^[0-9a-fA-F]{4}$/.test(d.vid)) ? d.vid.toLowerCase() : "";
+                var p = (d.pid && /^[0-9a-fA-F]{4}$/.test(d.pid)) ? d.pid.toLowerCase() : "";
+                if (v === "") continue;
+                var key = v + ":" + p;
+                if (!seen[key]) {
+                    seen[key] = true;
+                    list.push({ vid: v, pid: p });
                 }
             }
         }
-        return vids;
+        return list;
     }
 
     readonly property string udevCommand: {
-        if (root.blockedVids.length === 0) return "";
+        if (root.blockedReceivers.length === 0) return "";
         var rules = [];
-        for (var i = 0; i < root.blockedVids.length; i++) {
-            rules.push('SUBSYSTEM=="hidraw", ATTRS{idVendor}=="' + root.blockedVids[i] + '", TAG+="uaccess"');
+        for (var i = 0; i < root.blockedReceivers.length; i++) {
+            var r = root.blockedReceivers[i];
+            var match = 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="' + r.vid + '"';
+            if (r.pid !== "") match += ', ATTRS{idProduct}=="' + r.pid + '"';
+            rules.push(match + ', TAG+="uaccess"');
         }
         return "printf '%s\\n' '" + rules.join("' '") + "' | sudo tee /etc/udev/rules.d/70-wireless-hidraw.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw";
     }
@@ -91,15 +101,13 @@ Popup {
         id: surface
         readonly property Item glassBackdropItem: bgBlur
         anchors.fill: parent
-        radius: root.themeObj ? root.themeObj.borderRadius : 12
+        radius: root.cornerRadius
         color: {
             if (!root.themeObj) return "#1e1e2e";
             var alpha = root.themeObj.elementOpacity !== undefined ? root.themeObj.elementOpacity : 1.0;
             return Qt.rgba(root.themeObj.base.r, root.themeObj.base.g, root.themeObj.base.b, alpha);
         }
         clip: true
-        border.width: 1
-        border.color: root.themeObj ? Qt.rgba(root.themeObj.text.r, root.themeObj.text.g, root.themeObj.text.b, 0.10) : "#1affffff"
 
         WallpaperBlur {
             id: bgBlur
@@ -188,7 +196,7 @@ Popup {
             anchors.leftMargin: root.pad
             anchors.rightMargin: root.pad
             height: 1
-            color: root.themeObj ? Qt.rgba(root.themeObj.text.r, root.themeObj.text.g, root.themeObj.text.b, 0.12) : "#22ffffff"
+            color: root.themeObj ? root.themeObj.surface1 : "#45475a"
         }
 
         // --- Body (full height below divider, no footer clutter) ---
@@ -258,14 +266,11 @@ Popup {
 
                     width: ListView.view.width
                     height: modelData.battery >= 0 ? root.rowH : Math.round(root.rowH * 0.82)
-                    radius: root.themeObj ? Math.max(6, Math.min(12, root.themeObj.borderRadius)) : 8
+                    radius: root.cornerRadius
                     color: {
                         if (!root.themeObj) return "#313244";
-                        if (isPinned) return Qt.rgba(root.themeObj.blue.r, root.themeObj.blue.g, root.themeObj.blue.b, 0.16);
-                        return rowArea.containsMouse ? root.themeObj.surface1 : Qt.rgba(root.themeObj.surface1.r, root.themeObj.surface1.g, root.themeObj.surface1.b, 0.55);
+                        return rowArea.containsMouse ? root.themeObj.surface1 : root.themeObj.surface0;
                     }
-                    border.width: isPinned ? 1 : 0
-                    border.color: root.themeObj ? Qt.rgba(root.themeObj.blue.r, root.themeObj.blue.g, root.themeObj.blue.b, 0.55) : "#89b4fa"
 
                     PluginIcon {
                         id: devIcon
@@ -343,7 +348,9 @@ Popup {
                         anchors.bottomMargin: plugin ? Math.round(plugin.s(9)) : 9
                         height: plugin ? Math.round(plugin.s(5)) : 5
                         radius: height / 2
-                        color: root.themeObj ? Qt.rgba(root.themeObj.text.r, root.themeObj.text.g, root.themeObj.text.b, 0.12) : "#22ffffff"
+                        color: root.themeObj
+                            ? (rowArea.containsMouse ? root.themeObj.surface2 : root.themeObj.surface1)
+                            : "#45475a"
 
                         Rectangle {
                             width: Math.max(height, parent.width * Math.max(0, Math.min(1, modelData.battery / 100.0)))
@@ -371,10 +378,8 @@ Popup {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: udevCol.implicitHeight + (plugin ? Math.round(plugin.s(18)) : 18)
-                radius: root.themeObj ? Math.max(6, Math.min(12, root.themeObj.borderRadius)) : 8
-                color: root.themeObj ? Qt.rgba(root.themeObj.peach.r, root.themeObj.peach.g, root.themeObj.peach.b, 0.12) : "#22fab387"
-                border.width: 1
-                border.color: root.themeObj ? Qt.rgba(root.themeObj.peach.r, root.themeObj.peach.g, root.themeObj.peach.b, 0.35) : "#55fab387"
+                radius: root.cornerRadius
+                color: root.themeObj ? root.themeObj.surface0 : "#313244"
 
                 Column {
                     id: udevCol
@@ -396,10 +401,10 @@ Popup {
                             anchors.rightMargin: plugin ? Math.round(plugin.s(6)) : 6
                             anchors.verticalCenter: parent.verticalCenter
                             wrapMode: Text.WordWrap
-                            text: plugin ? plugin.t("udev_help_title", "Run once in terminal to enable battery reading:") : "Run once in terminal to enable battery reading:"
+                            text: plugin ? plugin.t("udev_help_title", "Run once in terminal to read battery:") : "Run once in terminal to read battery:"
                             font.pixelSize: plugin ? Math.round(plugin.s(10.5)) : 10.5
                             font.weight: Font.Medium
-                            color: root.themeObj ? root.themeObj.peach : "#fab387"
+                            color: root.themeObj ? root.themeObj.subtext1 : "#bac2de"
                         }
 
                         Rectangle {
@@ -408,12 +413,10 @@ Popup {
                             anchors.verticalCenter: parent.verticalCenter
                             width: copyRow.implicitWidth + (plugin ? Math.round(plugin.s(14)) : 14)
                             height: plugin ? Math.round(plugin.s(24)) : 24
-                            radius: root.themeObj ? Math.max(5, Math.min(8, root.themeObj.borderRadius - 4)) : 6
-                            color: {
-                                if (!root.themeObj) return "#45475a";
-                                if (root.copiedCmd) return Qt.rgba(root.themeObj.green.r, root.themeObj.green.g, root.themeObj.green.b, 0.24);
-                                return copyArea.containsMouse ? root.themeObj.surface2 : root.themeObj.surface1;
-                            }
+                            radius: root.cornerRadius
+                            color: root.themeObj
+                                ? (copyArea.containsMouse ? root.themeObj.surface2 : root.themeObj.surface1)
+                                : "#45475a"
 
                             Row {
                                 id: copyRow
@@ -455,8 +458,8 @@ Popup {
                     Rectangle {
                         width: parent.width
                         height: cmdTxt.implicitHeight + (plugin ? Math.round(plugin.s(10)) : 10)
-                        radius: plugin ? Math.round(plugin.s(6)) : 6
-                        color: root.themeObj ? Qt.rgba(root.themeObj.crust.r, root.themeObj.crust.g, root.themeObj.crust.b, 0.65) : "#aa11111b"
+                        radius: root.cornerRadius
+                        color: root.themeObj ? root.themeObj.surface1 : "#45475a"
 
                         Text {
                             id: cmdTxt

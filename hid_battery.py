@@ -117,6 +117,7 @@ def scan_rapoo() -> list:
                 needs_perm = True
             except OSError:
                 pass
+        vp = info["vid_pid"].split(":")
         devices.append({
             "id": info["key"],
             "name": info["name"],
@@ -124,7 +125,8 @@ def scan_rapoo() -> list:
             "battery": pct,
             "charging": charging,
             "transport": "radio",
-            "vid": info["vid_pid"].split(":")[0],
+            "vid": vp[0],
+            "pid": vp[1] if len(vp) > 1 else "",
             "needsPermission": needs_perm,
             "source": "hidraw",
         })

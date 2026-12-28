@@ -20,12 +20,38 @@ PluginMain {
     property var _hidDevices: []
     property var _hidBatteryCache: ({})
     property bool _hidProbing: false
+    property bool popupOpen: false
+    readonly property bool canExec: !!(plugin && plugin.permissions && plugin.permissions.has("exec"))
     readonly property bool probing: root._hidProbing
     readonly property bool hasPendingPermission: {
         for (var i = 0; i < root._hidDevices.length; i++) {
             if (root._hidDevices[i] && root._hidDevices[i].needsPermission) return true;
         }
         return false;
+    }
+    readonly property bool hasReadableHidDevices: {
+        for (var i = 0; i < root._hidDevices.length; i++) {
+            if (root._hidDevices[i] && !root._hidDevices[i].needsPermission) return true;
+        }
+        return false;
+    }
+
+    onCanExecChanged: {
+        if (!canExec && root._hidDevices.length > 0) {
+            root._hidDevices = [];
+            root._hidBatteryCache = ({});
+            root.scheduleRebuild();
+        }
+    }
+
+    function setPopupOpen(open) {
+        var next = !!open;
+        if (root.popupOpen !== next) {
+            root.popupOpen = next;
+        }
+        if (next) {
+            root.probeHidDevices();
+        }
     }
 
     readonly property var btAdapter: Bluetooth ? Bluetooth.defaultAdapter : null
@@ -68,17 +94,27 @@ PluginMain {
         }
     }
 
-    // Gentle 60s probe (6s while waiting for udev access) ONLY for vendor 2.4 GHz HID receivers not exposed by UPower
+    // Only poll periodically when a readable vendor HID device is actually present (60s),
+    // or at 6s strictly while the popup is open and waiting for a udev rule to take effect.
+    // Systems without vendor HID receivers never run this timer after the initial check.
     Timer {
         id: hidTimer
-        interval: root.hasPendingPermission ? 6000 : 60000
+        running: root.canExec && (root.hasReadableHidDevices || (root.popupOpen && root.hasPendingPermission))
+        interval: (root.popupOpen && root.hasPendingPermission) ? 6000 : 60000
         repeat: true
         onTriggered: root.probeHidDevices()
     }
 
     function probeHidDevices() {
-        if (root._hidProbing) return;
-        if (!plugin || !plugin.permissions || !plugin.permissions.has("exec") || !plugin.path) return;
+        if (!root.canExec) {
+            if (root._hidDevices.length > 0) {
+                root._hidDevices = [];
+                root._hidBatteryCache = ({});
+                root.scheduleRebuild();
+            }
+            return;
+        }
+        if (root._hidProbing || !plugin || !plugin.path) return;
         root._hidProbing = true;
         var scriptPath = plugin.path + "/hid_battery.py";
         plugin.exec(["python3", scriptPath], function (code, stdout, stderr) {
@@ -124,6 +160,7 @@ PluginMain {
                     charging: chg,
                     transport: String(d.transport || "radio"),
                     vid: String(d.vid || ""),
+                    pid: String(d.pid || ""),
                     needsPermission: !!d.needsPermission,
                     source: String(d.source || "hidraw")
                 });
@@ -368,7 +405,6 @@ PluginMain {
             plugin.log.info("Wireless devices battery plugin loaded");
         }
         startupTimer.start();
-        hidTimer.start();
         rebuild();
         probeHidDevices();
     }
@@ -376,7 +412,7 @@ PluginMain {
     onUnloading: {
         rebuildTimer.stop();
         startupTimer.stop();
-        hidTimer.stop();
+        root.popupOpen = false;
         if (plugin) plugin.log.info("Wireless devices battery plugin unloaded");
     }
 }

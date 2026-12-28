@@ -106,6 +106,7 @@ function mergeDevices(btDevices, upowerDevices) {
             charging: b.charging,
             transport: b.transport || "bluetooth",
             vid: b.vid || "",
+            pid: b.pid || "",
             needsPermission: !!b.needsPermission,
             source: b.source
         };
