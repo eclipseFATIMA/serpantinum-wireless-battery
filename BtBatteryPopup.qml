@@ -64,7 +64,7 @@ Popup {
             if (r.pid !== "") match += ', ATTRS{idProduct}=="' + r.pid + '"';
             rules.push(match + ', TAG+="uaccess"');
         }
-        return "printf '%s\\n' '" + rules.join("' '") + "' | sudo tee /etc/udev/rules.d/70-wireless-hidraw.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --action=add --subsystem-match=hidraw";
+        return "printf '%s\\n' '" + rules.join("' '") + "' | sudo tee -a /etc/udev/rules.d/70-wireless-hidraw.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --action=add --subsystem-match=hidraw";
     }
 
     property bool copiedCmd: false

@@ -745,23 +745,33 @@ def scan_solaar(already_have_logitech: bool) -> list:
 
     devices = []
     cur_name = ""
+    got_battery = False
     for line in txt.splitlines():
-        nm = re.match(r"^\s*\d+:\s+(.+?)\s*$", line)
+        # Receiver headers start at column 0 — reset current device state
+        if line and not line[0].isspace():
+            cur_name = ""
+            got_battery = False
+            continue
+        # Solaar device lines have exactly two leading spaces: "  1: MX Master 3"
+        nm = re.match(r"^ {2}\d+:\s+(.+?)\s*$", line)
         if nm:
             cur_name = clean_name(nm.group(1))
+            got_battery = False
             continue
-        if cur_name and "battery:" in line.lower():
+        if cur_name and not got_battery and re.match(r"^\s+Battery:", line, re.I):
+            low = line.lower()
             bm = re.search(r"(\d{1,3})\s*%", line)
             pct = -1
             if bm:
                 pct = max(0, min(100, int(bm.group(1))))
             else:
-                for lvl_k, lvl_v in CAPACITY_LEVEL_MAP.items():
-                    if lvl_k in line.lower():
+                solaar_levels = dict(CAPACITY_LEVEL_MAP, good=75)
+                for lvl_k, lvl_v in solaar_levels.items():
+                    if re.search(rf"\b{lvl_k}\b", low):
                         pct = lvl_v
                         break
             if pct >= 0:
-                charging = "recharging" in line.lower() or ("charging" in line.lower() and "discharging" not in line.lower())
+                charging = "recharging" in low or ("charging" in low and "discharging" not in low)
                 devices.append({
                     "id": f"solaar:{cur_name.lower()}",
                     "name": cur_name,
@@ -772,7 +782,7 @@ def scan_solaar(already_have_logitech: bool) -> list:
                     "needsPermission": False,
                     "source": "solaar",
                 })
-                cur_name = ""
+                got_battery = True
     return devices
 
 

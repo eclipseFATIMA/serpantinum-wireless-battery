@@ -7,6 +7,19 @@ function normalizeMac(raw) {
     return m ? m[1] : "";
 }
 
+function nativePathBasename(p) {
+    var s = String(p || "").trim().replace(/\/+$/, "");
+    if (s === "") return "";
+    var idx = s.lastIndexOf("/");
+    return (idx >= 0 ? s.slice(idx + 1) : s).toLowerCase();
+}
+
+function sameNativePath(a, b) {
+    var ba = nativePathBasename(a);
+    var bb = nativePathBasename(b);
+    return ba !== "" && bb !== "" && ba === bb;
+}
+
 function detectTransport(nativePath, typeHint, model, iconName) {
     var hay = (String(nativePath || "") + " " + String(typeHint || "") + " " + String(model || "") + " " + String(iconName || "")).toLowerCase();
     if (/dev_[0-9a-f_]{17}|bluez|bluetooth/.test(hay)) {
@@ -122,12 +135,10 @@ function mergeDevices(btDevices, upowerDevices) {
         } else {
             var matchedKey = "";
             var uLow = u.name.toLowerCase();
-            var uPath = u.nativePath ? String(u.nativePath).toLowerCase() : "";
             for (var k = 0; k < order.length; k++) {
                 var ex = byKey[order[k]];
                 if (!ex) continue;
-                var exPath = ex.nativePath ? String(ex.nativePath).toLowerCase() : "";
-                if ((uPath !== "" && exPath !== "" && (exPath === uPath || exPath.indexOf(uPath) !== -1 || uPath.indexOf(exPath) !== -1)) ||
+                if (sameNativePath(ex.nativePath, u.nativePath) ||
                     ex.name.toLowerCase() === uLow) {
                     matchedKey = order[k];
                     break;

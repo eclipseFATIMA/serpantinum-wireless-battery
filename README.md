@@ -27,7 +27,7 @@ Bluetooth, UPower, and `/sys/class/power_supply/*` peripherals work out of the b
 Linux restricts `/dev/hidraw*` to root by default. Whenever a supported 2.4 GHz receiver needs read access, **the popup automatically shows a ready-to-copy udev command tailored to your exact receiver's `idVendor` and `idProduct`** (do not copy another mouse's IDs):
 
 ```bash
-printf '%s\n' 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="<VID>", ATTRS{idProduct}=="<PID>", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-wireless-hidraw.rules
+printf '%s\n' 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="<VID>", ATTRS{idProduct}=="<PID>", TAG+="uaccess"' | sudo tee -a /etc/udev/rules.d/70-wireless-hidraw.rules
 sudo udevadm control --reload-rules && sudo udevadm trigger --action=add --subsystem-match=hidraw
 ```
 

@@ -388,35 +388,51 @@ PluginMain {
             root.errorText = "";
         }
 
-        var extraDevs = upDevs.concat(root._hidDevices);
+        // Remove any sysfs device from _hidDevices once UPower already provides it,
+        // so stale sysfs snapshots never override live UPower state (unplug / switch-off).
+        var keptHid = [];
         var uniqueHid = false;
+        var prunedHid = false;
+        var nextCache = null;
+
         for (var h = 0; h < root._hidDevices.length; h++) {
             var hd = root._hidDevices[h];
-            if (!hd || hd.needsPermission) continue;
-            if (hd.source !== "sysfs") {
-                uniqueHid = true;
-                break;
-            }
-            // Only keep polling for sysfs devices that UPower did not already provide
+            if (!hd) continue;
+
             var coveredByUp = false;
-            var hPath = hd.nativePath ? String(hd.nativePath).toLowerCase() : "";
-            for (var u2 = 0; u2 < upDevs.length; u2++) {
-                var up = upDevs[u2];
-                var upPath = up.nativePath ? String(up.nativePath).toLowerCase() : "";
-                if ((hd.mac !== "" && up.mac === hd.mac) ||
-                    (hPath !== "" && upPath !== "" && (upPath === hPath || upPath.indexOf(hPath) !== -1 || hPath.indexOf(upPath) !== -1)) ||
-                    up.name.toLowerCase() === hd.name.toLowerCase()) {
-                    coveredByUp = true;
-                    break;
+            if (hd.source === "sysfs") {
+                for (var u2 = 0; u2 < upDevs.length; u2++) {
+                    var up = upDevs[u2];
+                    if ((hd.mac !== "" && up.mac === hd.mac) ||
+                        Bt.sameNativePath(up.nativePath, hd.nativePath) ||
+                        up.name.toLowerCase() === hd.name.toLowerCase()) {
+                        coveredByUp = true;
+                        break;
+                    }
                 }
             }
-            if (!coveredByUp) {
-                uniqueHid = true;
-                break;
+
+            if (coveredByUp) {
+                prunedHid = true;
+                if (root._hidBatteryCache[hd.id]) {
+                    if (!nextCache) nextCache = Object.assign({}, root._hidBatteryCache);
+                    delete nextCache[hd.id];
+                }
+                continue;
             }
+
+            keptHid.push(hd);
+            if (!hd.needsPermission) {
+                uniqueHid = true;
+            }
+        }
+        if (prunedHid) {
+            root._hidDevices = keptHid;
+            if (nextCache) root._hidBatteryCache = nextCache;
         }
         root._hasUniqueHidDevice = uniqueHid;
 
+        var extraDevs = upDevs.concat(keptHid);
         var merged = Bt.mergeDevices(btDevs, extraDevs);
         var sig = JSON.stringify(merged);
         if (sig !== root._devicesSig) {
