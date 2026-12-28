@@ -17,6 +17,9 @@ Popup {
     onShownChanged: {
         if (root.mainObj) root.mainObj.setPopupOpen(shown);
     }
+    Component.onCompleted: {
+        if (root.mainObj && root.shown) root.mainObj.setPopupOpen(true);
+    }
     Component.onDestruction: {
         if (root.mainObj) root.mainObj.setPopupOpen(false);
     }
@@ -61,7 +64,7 @@ Popup {
             if (r.pid !== "") match += ', ATTRS{idProduct}=="' + r.pid + '"';
             rules.push(match + ', TAG+="uaccess"');
         }
-        return "printf '%s\\n' '" + rules.join("' '") + "' | sudo tee /etc/udev/rules.d/70-wireless-hidraw.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw";
+        return "printf '%s\\n' '" + rules.join("' '") + "' | sudo tee /etc/udev/rules.d/70-wireless-hidraw.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --action=add --subsystem-match=hidraw";
     }
 
     property bool copiedCmd: false

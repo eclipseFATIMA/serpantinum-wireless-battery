@@ -21,6 +21,7 @@ PluginMain {
     property var _hidBatteryCache: ({})
     property bool _hidProbing: false
     property bool popupOpen: false
+    property var _life: ({ alive: true })
     readonly property bool canExec: !!(plugin && plugin.permissions && plugin.permissions.has("exec"))
     readonly property bool probing: root._hidProbing
     readonly property bool hasPendingPermission: {
@@ -29,12 +30,8 @@ PluginMain {
         }
         return false;
     }
-    readonly property bool hasReadableHidDevices: {
-        for (var i = 0; i < root._hidDevices.length; i++) {
-            if (root._hidDevices[i] && !root._hidDevices[i].needsPermission) return true;
-        }
-        return false;
-    }
+    property bool _hasUniqueHidDevice: false
+    readonly property bool hasReadableHidDevices: root._hasUniqueHidDevice
 
     onCanExecChanged: {
         if (!canExec && root._hidDevices.length > 0) {
@@ -117,7 +114,9 @@ PluginMain {
         if (root._hidProbing || !plugin || !plugin.path) return;
         root._hidProbing = true;
         var scriptPath = plugin.path + "/hid_battery.py";
+        var guard = root._life;
         plugin.exec(["python3", scriptPath], function (code, stdout, stderr) {
+            if (!guard.alive) return;
             root._hidProbing = false;
             if (code !== 0 || !stdout || stdout.trim() === "") {
                 if (root._hidDevices.length > 0) {
@@ -152,7 +151,8 @@ PluginMain {
                 var hint = String(d.iconHint || "wireless");
                 out.push({
                     id: String(d.id),
-                    mac: "",
+                    mac: String(d.mac || ""),
+                    nativePath: String(d.nativePath || ""),
                     name: nm,
                     iconHint: hint,
                     icon: Bt.deviceIcon(hint, nm),
@@ -370,6 +370,7 @@ PluginMain {
             upDevs.push({
                 id: uMac !== "" ? uMac : ("upower:" + (nativePath !== "" ? nativePath : uName)),
                 mac: uMac,
+                nativePath: nativePath,
                 name: uName,
                 iconHint: hint,
                 icon: Bt.deviceIcon(hint, uName),
@@ -388,6 +389,34 @@ PluginMain {
         }
 
         var extraDevs = upDevs.concat(root._hidDevices);
+        var uniqueHid = false;
+        for (var h = 0; h < root._hidDevices.length; h++) {
+            var hd = root._hidDevices[h];
+            if (!hd || hd.needsPermission) continue;
+            if (hd.source !== "sysfs") {
+                uniqueHid = true;
+                break;
+            }
+            // Only keep polling for sysfs devices that UPower did not already provide
+            var coveredByUp = false;
+            var hPath = hd.nativePath ? String(hd.nativePath).toLowerCase() : "";
+            for (var u2 = 0; u2 < upDevs.length; u2++) {
+                var up = upDevs[u2];
+                var upPath = up.nativePath ? String(up.nativePath).toLowerCase() : "";
+                if ((hd.mac !== "" && up.mac === hd.mac) ||
+                    (hPath !== "" && upPath !== "" && (upPath === hPath || upPath.indexOf(hPath) !== -1 || hPath.indexOf(upPath) !== -1)) ||
+                    up.name.toLowerCase() === hd.name.toLowerCase()) {
+                    coveredByUp = true;
+                    break;
+                }
+            }
+            if (!coveredByUp) {
+                uniqueHid = true;
+                break;
+            }
+        }
+        root._hasUniqueHidDevice = uniqueHid;
+
         var merged = Bt.mergeDevices(btDevs, extraDevs);
         var sig = JSON.stringify(merged);
         if (sig !== root._devicesSig) {
@@ -410,9 +439,14 @@ PluginMain {
     }
 
     onUnloading: {
+        root._life.alive = false;
         rebuildTimer.stop();
         startupTimer.stop();
         root.popupOpen = false;
         if (plugin) plugin.log.info("Wireless devices battery plugin unloaded");
+    }
+
+    Component.onDestruction: {
+        root._life.alive = false;
     }
 }

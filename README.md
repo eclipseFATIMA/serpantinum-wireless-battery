@@ -2,8 +2,9 @@
 
 A native top bar module, blurred anchored popup, and desktop widget for [Serpantinum](https://serpantinum.dev) that shows battery levels of connected wireless peripherals:
 - **Bluetooth** headphones, earbuds, AirPods, speakers, mice, keyboards, gamepads, phones, watches (via reactive `Quickshell.Bluetooth`);
-- **2.4 GHz radio dongles & USB/HID peripherals** — Logitech Unifying / Bolt / Lightspeed (`hidpp`), Keychron, Wacom, DualSense/Xbox controllers (via reactive `Quickshell.Services.UPower`);
-- **Vendor 2.4 GHz receivers not exposed by UPower** — Rapoo 2.4 GHz mice (`VID 24ae`, e.g. MT760 / VT9 / Gaming Device) over `hidraw`, OpenRazer devices via sysfs, and wireless gaming headsets via `headsetcontrol` (when installed).
+- **Kernel power supplies & UPower peripherals** — Logitech Unifying / Bolt / Lightspeed (`hidpp`), Keychron, Wacom, DualSense / DualShock / Xbox / Nintendo controllers, Apple Magic devices, Corsair / SteelSeries / ASUS kernel drivers (via `Quickshell.Services.UPower` + `/sys/class/power_supply/*`, including coarse `capacity_level` devices);
+- **2.4 GHz gaming mice over `hidraw`** — Compx / Nordic 2.4 GHz receivers (VXE, ATK, VGN, Attack Shark, Ajazz, Darmoshark, Lamzu, Pulsar, MCHOSE, Zaopin, Kysona, Scyrox, Incott, Delux, Dareu, Dark Project, etc.), Logitech HID++ 2.0 fallback (`VID 046d`), and Rapoo 2.4 GHz receivers (`VID 24ae`);
+- **Optional Linux peripheral drivers & tools** — OpenRazer (`sysfs`), `headsetcontrol` (50+ wireless headsets), `rivalcfg` (SteelSeries wireless mice), and `solaar` (Logitech).
 
 ## Features
 
@@ -19,13 +20,15 @@ A native top bar module, blurred anchored popup, and desktop widget for [Serpant
 - **Low-battery notifications:**
   - Optional one-time alert with hysteresis when any device drops below the configured threshold.
 
-## Permissions & udev rule (Rapoo 2.4 GHz)
+## Permissions & udev rules (2.4 GHz `hidraw` receivers)
 
-Bluetooth and standard UPower devices are tracked reactively with zero polling. The `exec` permission is used to run the bundled Python helper (`hid_battery.py`) for vendor 2.4 GHz receivers that the Linux kernel does not expose in UPower (Rapoo `hidraw`, OpenRazer sysfs, optional `headsetcontrol`).
+Bluetooth, UPower, and `/sys/class/power_supply/*` peripherals work out of the box with zero extra setup. The `exec` permission is used to run the bundled standard-library Python helper (`hid_battery.py`) for vendor 2.4 GHz receivers that the Linux kernel does not expose in UPower.
 
-Linux restricts `/dev/hidraw*` to root by default. To read live battery percentages from a Rapoo 2.4 GHz receiver without root, add a udev rule scoped to your receiver's vendor and product ID (the popup also displays the exact command for your connected receiver; replace `1870` with your receiver's `idProduct` from `lsusb` if different):
+Linux restricts `/dev/hidraw*` to root by default. Whenever a supported 2.4 GHz receiver needs read access, **the popup automatically shows a ready-to-copy udev command tailored to your exact receiver's `idVendor` and `idProduct`** (do not copy another mouse's IDs):
 
 ```bash
-printf '%s\n' 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="24ae", ATTRS{idProduct}=="1870", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-wireless-hidraw.rules
-sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw
+printf '%s\n' 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="<VID>", ATTRS{idProduct}=="<PID>", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-wireless-hidraw.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger --action=add --subsystem-match=hidraw
 ```
+
+Replace `<VID>` and `<PID>` with your receiver's 4-digit hex vendor and product IDs from `lsusb` (or copy the exact command shown in the popup).

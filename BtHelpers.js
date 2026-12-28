@@ -12,7 +12,7 @@ function detectTransport(nativePath, typeHint, model, iconName) {
     if (/dev_[0-9a-f_]{17}|bluez|bluetooth/.test(hay)) {
         return "bluetooth";
     }
-    if (/hidpp|unifying|bolt|lightspeed|2\.4|dongle|receiver|wireless|rf|slipstream|razer|steelseries|hyperx|corsair|logitech|keychron|glorious|pulsar|lamzu|finalmouse|wacom|hid-/.test(hay)) {
+    if (/hidpp|unifying|bolt|lightspeed|2\.4|dongle|receiver|wireless|rf|slipstream|razer|steelseries|hyperx|corsair|logitech|keychron|glorious|pulsar|lamzu|finalmouse|attack shark|vxe|vgn|atk|ajazz|darmoshark|mchose|zaopin|kysona|scyrox|incott|delux|dareu|rapoo|wacom|hid-/.test(hay)) {
         return "radio";
     }
     return "hid";
@@ -31,10 +31,10 @@ function deviceIcon(iconHint, name) {
     if (hint.indexOf("speaker") !== -1 || hint.indexOf("audio-card") !== -1 || nm.indexOf("speaker") !== -1 || nm.indexOf("soundbar") !== -1) {
         return "󰓃";
     }
-    if (hint.indexOf("mouse") !== -1 || hint.indexOf("touchpad") !== -1 || nm.indexOf("mouse") !== -1 || nm.indexOf("rapoo") !== -1 || nm.indexOf("mx master") !== -1 || nm.indexOf("mx anywhere") !== -1 || nm.indexOf("superlight") !== -1 || nm.indexOf("g pro") !== -1 || nm.indexOf("deathadder") !== -1 || nm.indexOf("viper") !== -1 || nm.indexOf("basilisk") !== -1 || nm.indexOf("aerox") !== -1 || nm.indexOf("trackpad") !== -1) {
+    if (hint.indexOf("mouse") !== -1 || hint.indexOf("touchpad") !== -1 || nm.indexOf("mouse") !== -1 || nm.indexOf("rapoo") !== -1 || nm.indexOf("mx master") !== -1 || nm.indexOf("mx anywhere") !== -1 || nm.indexOf("superlight") !== -1 || nm.indexOf("g pro") !== -1 || nm.indexOf("deathadder") !== -1 || nm.indexOf("viper") !== -1 || nm.indexOf("basilisk") !== -1 || nm.indexOf("aerox") !== -1 || nm.indexOf("trackpad") !== -1 || nm.indexOf("attack shark") !== -1 || nm.indexOf("vxe") !== -1 || nm.indexOf("vgn") !== -1 || nm.indexOf("ajazz") !== -1 || nm.indexOf("darmoshark") !== -1 || nm.indexOf("lamzu") !== -1 || nm.indexOf("pulsar") !== -1 || nm.indexOf("mchose") !== -1 || nm.indexOf("zaopin") !== -1 || nm.indexOf("kysona") !== -1 || nm.indexOf("scyrox") !== -1 || nm.indexOf("incott") !== -1 || nm.indexOf("delux") !== -1 || nm.indexOf("glorious") !== -1) {
         return "󰍽";
     }
-    if (hint.indexOf("keyboard") !== -1 || nm.indexOf("keyboard") !== -1 || nm.indexOf("keychron") !== -1 || nm.indexOf("kbd") !== -1 || nm.indexOf("mx keys") !== -1 || nm.indexOf("nuphy") !== -1 || nm.indexOf("wooting") !== -1) {
+    if (hint.indexOf("keyboard") !== -1 || nm.indexOf("keyboard") !== -1 || nm.indexOf("keychron") !== -1 || nm.indexOf("kbd") !== -1 || nm.indexOf("mx keys") !== -1 || nm.indexOf("nuphy") !== -1 || nm.indexOf("wooting") !== -1 || nm.indexOf("aula") !== -1 || nm.indexOf("epomaker") !== -1 || nm.indexOf("akko") !== -1 || nm.indexOf("royal kludge") !== -1) {
         return "󰌌";
     }
     if (hint.indexOf("gaming") !== -1 || hint.indexOf("joystick") !== -1 || hint.indexOf("controller") !== -1 || nm.indexOf("controller") !== -1 || nm.indexOf("dualsense") !== -1 || nm.indexOf("dualshock") !== -1 || nm.indexOf("xbox") !== -1 || nm.indexOf("gamepad") !== -1 || nm.indexOf("8bitdo") !== -1) {
@@ -122,9 +122,13 @@ function mergeDevices(btDevices, upowerDevices) {
         } else {
             var matchedKey = "";
             var uLow = u.name.toLowerCase();
+            var uPath = u.nativePath ? String(u.nativePath).toLowerCase() : "";
             for (var k = 0; k < order.length; k++) {
                 var ex = byKey[order[k]];
-                if (ex && ex.name.toLowerCase() === uLow) {
+                if (!ex) continue;
+                var exPath = ex.nativePath ? String(ex.nativePath).toLowerCase() : "";
+                if ((uPath !== "" && exPath !== "" && (exPath === uPath || exPath.indexOf(uPath) !== -1 || uPath.indexOf(exPath) !== -1)) ||
+                    ex.name.toLowerCase() === uLow) {
                     matchedKey = order[k];
                     break;
                 }
