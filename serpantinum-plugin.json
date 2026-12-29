@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "eclipsefatima.wireless-battery",
   "name": "@name",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "@description",
   "authors": ["eclipsefatima"],
   "license": "MIT",
@@ -12,6 +12,7 @@
   "icon": "󰐻",
   "i18n": "i18n",
   "permissions": ["exec"],
+  "programs": ["python3", "wl-copy"],
   "main": "Main.qml",
   "contributes": {
     "barModules": [
@@ -52,6 +53,17 @@
     ],
     "settings": [
       {
+        "key": "barStyle",
+        "type": "select",
+        "label": "@s_bar_style",
+        "description": "@s_bar_style_desc",
+        "default": "text",
+        "options": [
+          { "value": "text", "label": "@bar_style_text" },
+          { "value": "button", "label": "@bar_style_button" }
+        ]
+      },
+      {
         "key": "lowThreshold",
         "type": "number",
         "label": "@s_low_threshold",
@@ -77,11 +89,14 @@
         "default": false
       },
       {
-        "key": "showAllInBar",
-        "type": "switch",
-        "label": "@s_show_all",
-        "description": "@s_show_all_desc",
-        "default": false
+        "key": "maxBarDevices",
+        "type": "number",
+        "label": "@s_max_bar_devices",
+        "description": "@s_max_bar_devices_desc",
+        "default": 3,
+        "min": 1,
+        "max": 6,
+        "step": 1
       },
       {
         "key": "hideWhenEmpty",

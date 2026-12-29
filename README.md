@@ -8,9 +8,10 @@ A native top bar module, blurred anchored popup, and desktop widget for [Serpant
 
 ## Features
 
-- **Top bar module (`Compact` & `Detailed`):**
-  - Device-type icon, optional short name, color-coded battery percentage, and `+N` badge when multiple devices are connected.
-  - Supports horizontal and vertical bars, compact mode, and optional auto-hide when no wireless device is connected.
+- **Top bar module (`Compact` & `Detailed`, `Text` or `Button` style):**
+  - Choose between clean text or filled accent pill buttons matching your system corner radius directly in plugin settings.
+  - Display multiple connected devices side by side in the bar without opening the popup (configurable `1–6` devices), with device-type icon, optional short name, color-coded battery percentage, and `+N` overflow badge.
+  - Supports horizontal, vertical, and grouped bars, with optional auto-hide when no wireless device is connected.
   - **Left click:** opens the anchored popup.
   - **Scroll wheel:** cycles which device is displayed on the bar.
   - **Middle click:** forces a refresh.
